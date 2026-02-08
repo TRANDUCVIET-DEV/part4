@@ -1,50 +1,54 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-
-/// <summary>
-/// This script defines which sprite the 'Player" uses and its health.
-/// </summary>
+﻿using UnityEngine;
 
 public class Player : MonoBehaviour
 {
     public GameObject destructionFX;
 
-    public static Player instance; 
+    public static Player instance;
+
+    public int maxHP = 3;
+    private int currentHP;
 
     private void Awake()
     {
-        if (instance == null) 
+        if (instance == null)
+        {
             instance = this;
+        }
     }
 
-    //method for damage proceccing by 'Player'
-    public void GetDamage(int damage)   
+    void Start()
     {
-        Destruction();
-    }    
+        currentHP = maxHP;
+    }
 
-    //'Player's' destruction procedure
+    // Nhận sát thương
+    public void GetDamage(int damage)
+    {
+        if (currentHP <= 0) return;
+
+        currentHP -= damage;
+
+        Debug.Log("Player HP: " + currentHP);
+
+        if (currentHP <= 0)
+        {
+            Destruction();
+        }
+    }
+
+    // Khi chết
     void Destruction()
     {
-        Instantiate(destructionFX, transform.position, Quaternion.identity); //generating destruction visual effect and destroying the 'Player' object
+        if (destructionFX != null)
+        {
+            Instantiate(
+                destructionFX,
+                transform.position,
+                Quaternion.identity
+            );
+        }
+
         Destroy(gameObject);
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

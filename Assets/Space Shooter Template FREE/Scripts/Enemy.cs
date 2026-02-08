@@ -1,67 +1,141 @@
 ﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// This script defines 'Enemy's' health and behavior. 
+/// Enemy health and shooting behavior
 /// </summary>
-public class Enemy : MonoBehaviour {
-
+public class Enemy : MonoBehaviour
+{
     #region FIELDS
-    [Tooltip("Health points in integer")]
-    public int health;
 
-    [Tooltip("Enemy's projectile prefab")]
-    public GameObject Projectile;
+    [Header("Health")]
+    [Tooltip("Health points")]
+    public int health = 3;
 
+    [Header("Shooting")]
+    [Tooltip("Enemy projectile prefab")]
+    public GameObject projectile;
+
+    [Tooltip("Chance to shoot (0 - 100)")]
+    [Range(0, 100)]
+    public int shotChance = 100;
+
+    [Tooltip("Min time between shots")]
+    public float shotTimeMin = 2f;
+
+    [Tooltip("Max time between shots")]
+    public float shotTimeMax = 3f;
+
+    [Header("VFX")]
     [Tooltip("VFX prefab generating after destruction")]
     public GameObject destructionVFX;
+
     public GameObject hitEffect;
-    
-    [HideInInspector] public int shotChance; //probability of 'Enemy's' shooting during tha path
-    [HideInInspector] public float shotTimeMin, shotTimeMax; //max and min time for shooting from the beginning of the path
+
     #endregion
+
 
     private void Start()
     {
-        Invoke("ActivateShooting", Random.Range(shotTimeMin, shotTimeMax));
+        // Bắt đầu vòng lặp bắn
+        StartCoroutine(ShootingLoop());
     }
 
-    //coroutine making a shot
-    void ActivateShooting() 
+
+    // Loop bắn liên tục
+    IEnumerator ShootingLoop()
     {
-        if (Random.value < (float)shotChance / 100)                             //if random value less than shot probability, making a shot
-        {                         
-            Instantiate(Projectile,  gameObject.transform.position, Quaternion.identity);             
+        yield return new WaitForSeconds(Random.Range(0.5f, 1.5f)); // Delay lúc spawn
+
+        while (true)
+        {
+            TryShoot();
+
+            // Chờ random time rồi bắn tiếp
+            float delay = Random.Range(shotTimeMin, shotTimeMax);
+            yield return new WaitForSeconds(delay);
         }
     }
 
-    //method of getting damage for the 'Enemy'
-    public void GetDamage(int damage) 
-    {
-        health -= damage;           //reducing health for damage value, if health is less than 0, starting destruction procedure
-        if (health <= 0)
-            Destruction();
-        else
-            Instantiate(hitEffect,transform.position,Quaternion.identity,transform);
-    }    
 
-    //if 'Enemy' collides 'Player', 'Player' gets the damage equal to projectile's damage value
+    // Thử bắn theo tỉ lệ %
+    void TryShoot()
+    {
+        if (projectile == null) return;
+
+        float chance = Random.Range(0f, 100f);
+
+        if (chance <= shotChance)
+        {
+            Instantiate(
+                projectile,
+                transform.position,
+                Quaternion.identity
+            );
+        }
+    }
+
+
+    // Nhận sát thương
+    public void GetDamage(int damage)
+    {
+        health -= damage;
+
+        if (health <= 0)
+        {
+            Destruction();
+        }
+        else
+        {
+            PlayHitEffect();
+        }
+    }
+
+
+    void PlayHitEffect()
+    {
+        if (hitEffect != null)
+        {
+            Instantiate(
+                hitEffect,
+                transform.position,
+                Quaternion.identity
+            );
+        }
+    }
+
+
+    // Va chạm Player
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.tag == "Player")
+        if (!collision.CompareTag("Player")) return;
+
+        if (projectile != null &&
+            projectile.GetComponent<Projectile>() != null)
         {
-            if (Projectile.GetComponent<Projectile>() != null)
-                Player.instance.GetDamage(Projectile.GetComponent<Projectile>().damage);
-            else
-                Player.instance.GetDamage(1);
+            Player.instance.GetDamage(
+                projectile.GetComponent<Projectile>().damage
+            );
+        }
+        else
+        {
+            Player.instance.GetDamage(1);
         }
     }
 
-    //method of destroying the 'Enemy'
-    void Destruction()                           
-    {        
-        Instantiate(destructionVFX, transform.position, Quaternion.identity); 
+
+    // Khi chết
+    void Destruction()
+    {
+        if (destructionVFX != null)
+        {
+            Instantiate(
+                destructionVFX,
+                transform.position,
+                Quaternion.identity
+            );
+        }
+
         Destroy(gameObject);
     }
 }
